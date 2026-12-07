@@ -125,7 +125,7 @@ class CrowdOnlyP2PNet(nn.Module):
         backbone,
         fpn: SimpleFPN_3in,
         point_head: PointHead,
-        use_point_on: str = "P3",
+        use_point_on: str = "P2",
     ):
         super().__init__()
         self.backbone = backbone
@@ -159,7 +159,7 @@ def build(args, training=True):
     fpn = SimpleFPN_3in(out_channels=256)
     point_head = PointHead(in_channels=256, num_classes=2)
 
-    model = CrowdOnlyP2PNet(backbone, fpn, point_head, use_point_on="P3")
+    model = CrowdOnlyP2PNet(backbone, fpn, point_head, use_point_on="P2")
 
     matcher = build_matcher_crowd(args)
     criterion = SetCriterion_Crowd(
