@@ -44,19 +44,25 @@ The dataset (651 telephoto UAV images, 5,553 plant bounding boxes, 503,363 seed 
 
 https://www.kaggle.com/datasets/gyujinjangag/uav-based-soybean-seed-and-ind-plant-detection
 
-The data loader expects the following layout:
+The Kaggle release is a single folder of 651 images. In the paper, the data were split by crop row so that no plant appears in both model development and testing: rows 1–7 at each site were used for development (332 training and 143 validation images) and rows 8–10 for testing (176 images).
+
+Arrange the images as follows:
 
 ```
 data_root/
-  train/
+  train/            # training images (rows 1–7)
     xxx.jpg
     xxx_point.txt   # one seed per line:  x y
     xxx_box.txt     # one plant per line: x1 y1 x2 y2
-  test/
-    xxx.jpg
-    xxx_point.txt
-    xxx_box.txt
+  test/             # VALIDATION images (rows 1–7): read by train.py for early stopping
+    ...             #   and checkpoint selection only
+test_root/          # held-out TEST images (rows 8–10): used only with the run_test_* scripts
+  xxx.jpg
+  xxx_point.txt
+  xxx_box.txt
 ```
+
+> **Note:** the folder name `test/` inside `data_root` is kept for compatibility with the P2PNet-style data loader (`crowd_datasets/SHHA/SHHA.py`). During training it serves only as the validation set. Do not place the held-out test images (rows 8–10) in `data_root/test/`.
 
 ## Training
 
@@ -102,25 +108,27 @@ Run `python train.py --help` in each folder for the full list of options (loss w
 
 ## Inference and evaluation
 
+Run inference on the held-out test images (rows 8–10), not on the validation folder.
+
 ```bash
 # Joint models
 cd joint_parallel      # or joint_seed2ind / joint_ind2seed
 python run_test_multitask.py --backbone convnextv2_base \
     --model_root /path/to/checkpoints/joint_parallel --ckpt_name best.pth \
-    --root_dir /path/to/data_root/test --output_root /path/to/outputs \
+    --root_dir /path/to/test_root --output_root /path/to/outputs \
     --point_thr 0.5 --det_thr 0.5 --iou_thr 0.5
 
 # Seed detector
 cd separate_seed_point
 python run_test_crowd.py --backbone convnextv2_base \
     --weight_path /path/to/checkpoints/seed_full/best.pth \
-    --image_dir /path/to/data_root/test --output_dir /path/to/outputs
+    --image_dir /path/to/test_root --output_dir /path/to/outputs
 
 # Plant detector
 cd ../separate_plant_box
 python run_test_det.py --backbone convnextv2_base \
     --ckpt_path /path/to/checkpoints/box_rgb/best.pth \
-    --data_root /path/to/data_root/test --output_dir /path/to/outputs
+    --data_root /path/to/test_root --output_dir /path/to/outputs
 ```
 
 Trained weights are not included in this repository.
