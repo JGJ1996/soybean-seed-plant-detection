@@ -8,6 +8,7 @@ from PIL import Image
 import cv2
 import time
 
+from box_postprocess import postprocess_boxes
 from models import build_model
 
 
@@ -319,6 +320,7 @@ def main(args):
             pred_boxes_orig, pred_scores = clip_boxes_xyxy_with_scores(
                 pred_boxes_orig, pred_scores, W0, H0
             )
+            pred_boxes_orig, pred_scores = postprocess_boxes(pred_boxes_orig, pred_scores, W0, H0)
 
             img_bgr_orig = cv2.cvtColor(np.array(img0), cv2.COLOR_RGB2BGR)
 
