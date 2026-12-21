@@ -16,8 +16,8 @@ Procedure (identical for all six configurations)
      listed in neighbor_row_images.txt (non-annotated plants of adjacent rows are visible) unmatched predictions
      are not counted as FP.
 
-The box files are evaluated as given. In the paper, rule-based post-processing was applied to the predicted
-boxes before evaluation; that step is not part of this script.
+The box files are evaluated as given; the inference scripts already apply the rule-based post-processing
+(box_postprocess.py) to the boxes they save.
 """
 import argparse
 from pathlib import Path
