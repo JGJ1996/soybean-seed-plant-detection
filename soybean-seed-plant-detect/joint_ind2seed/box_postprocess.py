@@ -118,9 +118,9 @@ class ParentChildPostprocessConfig:
     # partial-duplicate removal
     # --------------------------------
     enable_partial_duplicate_removal: bool = True
-    partial_dup_cover_by_other_thr: float = 0.78
+    partial_dup_cover_by_other_thr: float = 0.80
     partial_dup_center_in_other: bool = True
-    partial_dup_area_ratio_thr: float = 0.82
+    partial_dup_area_ratio_thr: float = 0.80
     partial_dup_height_ratio_min: float = 0.72
     partial_dup_height_ratio_max: float = 1.28
     partial_dup_score_margin: float = 0.02
