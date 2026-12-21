@@ -110,20 +110,35 @@ python run_test_multitask.py --backbone convnextv2_base \
     --model_root /path/to/checkpoints/joint_parallel --ckpt_name best.pth \
     --root_dir /path/to/data_root/test --output_root /path/to/outputs \
     --point_thr 0.5 --det_thr 0.5
-# saves predicted plant boxes and seed points (no metrics are computed)
+# saves post-processed plant boxes and seed points (no metrics are computed)
 
 # Seed detector
 cd separate_seed_point
 python run_test_crowd.py --backbone convnextv2_base \
     --weight_path /path/to/checkpoints/seed_full/best.pth \
-    --image_dir /path/to/data_root/test --output_dir /path/to/outputs
+    --image_dir /path/to/data_root/test --output_dir /path/to/outputs/seed_full
 
 # Plant detector
 cd ../separate_plant_box
 python run_test_det.py --backbone convnextv2_base \
     --ckpt_path /path/to/checkpoints/box_rgb/best.pth \
-    --data_root /path/to/data_root/test --output_dir /path/to/outputs
+    --data_root /path/to/data_root/test --output_dir /path/to/outputs/box_rgb
+
+# Seed detector inside predicted plant boxes (Separate-Ind2Seed)
+cd ../separate_seed_point
+python run_test_crowd.py --backbone convnextv2_base --infer_mode crop \
+    --weight_path /path/to/checkpoints/seed_crop/best.pth \
+    --box_dir /path/to/outputs/box_rgb/pred_boxes \
+    --image_dir /path/to/data_root/test --output_dir /path/to/outputs/seed_crop
 ```
+
+### Post-processing of plant boxes
+
+The scripts that predict plant boxes (the three joint models and `separate_plant_box`) apply the same rule-based post-processing before saving (`box_postprocess.py`):
+
+1. **Merged boxes**: a large box enclosing other boxes is removed (or, when the enclosed boxes duplicate each other, they are removed instead).
+2. **Partial duplicates**: a smaller box mostly covered by a similar-height larger box is removed.
+3. **Border boxes**: a small, isolated box touching the image border is removed.
 
 Trained weights are not included in this repository.
 
@@ -168,7 +183,7 @@ Use the `pred_boxes` and `pred_points` folders written by the inference scripts.
 - Plants cut by the left or right image border (box edge within 30 pixels) are not counted as FN, and predictions matched to them or touching the border are not counted as FP.
 - In the images listed in `evaluation/neighbor_row_images.txt`, plants of adjacent, non-sampled rows are visible and not annotated; unmatched predictions there are not counted as FP.
 
-In the paper, rule-based post-processing was applied to the predicted plant boxes before evaluation. That step is not included in `evaluate.py`, which evaluates the box files as given.
+`evaluate.py` evaluates the box files as given (post-processing is applied at inference).
 
 ## Acknowledgements and license
 
