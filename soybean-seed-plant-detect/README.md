@@ -18,6 +18,7 @@ All models use a ConvNeXtV2 backbone with an FPN neck. Seed detection follows th
 | `joint_ind2seed/` | **Joint-Ind2Seed** (plant proposals are refined with RoIAlign and seed detection runs inside each RoI) | `train.py`, `run_test_multitask.py` |
 | `separate_seed_point/` | Seed (point) detector used by the **Separate** variants | `train.py`, `run_test_crowd.py` |
 | `separate_plant_box/` | Plant (box) detector used by the **Separate** variants | `train.py`, `run_test_det.py` |
+| `evaluation/` | Plant detection and plant-level seed counting metrics of the paper | `evaluate.py` |
 
 The three **Separate** variants are built from the last two folders:
 
@@ -100,7 +101,7 @@ python train.py --dataset_file SHHA --data_root /path/to/data_root \
 
 Run `python train.py --help` in each folder for the full list of options (loss weights, early stopping, training schedule, etc.).
 
-## Inference and evaluation
+## Inference
 
 ```bash
 # Joint models
@@ -125,6 +126,49 @@ python run_test_det.py --backbone convnextv2_base \
 ```
 
 Trained weights are not included in this repository.
+
+## Evaluation
+
+`evaluation/evaluate.py` computes the plant detection and plant-level seed counting metrics reported in the paper. The same procedure is used for all six configurations. The ground truth is the `test` folder of the [Kaggle dataset](https://www.kaggle.com/datasets/gyujinjangag/uav-based-soybean-seed-and-ind-plant-detection).
+
+```bash
+cd evaluation
+python evaluate.py --gt_dir /path/to/data_root/test \
+    --pred_boxes /path/to/outputs/pred_boxes --pred_points /path/to/outputs/pred_points \
+    --out_dir eval_results
+```
+
+Use the `pred_boxes` and `pred_points` folders written by the inference scripts. For the **Separate** variants, take the boxes from the plant detector and the points from the seed detector. The script writes `per_plant.csv` (one row per plant) and `summary.csv` (all, front-lit and backlit images).
+
+### Plant detection (object detection)
+
+- Predicted boxes are matched to ground-truth boxes one-to-one, greedily in descending order of confidence, at IoU ≥ 0.5.
+- A matched prediction is a true positive (TP), an unmatched prediction a false positive (FP), and an unmatched ground-truth box a false negative (FN).
+- Reported metrics: precision, recall, F1, AP50 (all-point interpolation of the precision–recall curve over the whole test set) and the mean IoU of the matched pairs.
+
+### Plant-level seed counting
+
+- Ground-truth count of a plant: number of annotated seed points inside its ground-truth box.
+- Predicted count: number of predicted seed points inside the **matched predicted box**, so that plant detection errors propagate into the count.
+- No exclusive assignment is applied: a point inside several boxes is counted for each of them.
+- **TP only**: matched plants. **Total**: matched plants, FN plants (predicted count 0) and FP plants (ground-truth count 0).
+- Reported metrics, with ground-truth count *t* and predicted count *p* of *n* plants:
+
+| Metric | Definition |
+|---|---|
+| R² | 1 − Σ(t − p)² / Σ(t − mean t)² (coefficient of determination) |
+| RMSE | √(Σ(t − p)² / n) |
+| rRMSE (%) | RMSE / (max t − min t) × 100 |
+| MAE | Σ\|t − p\| / n |
+| rMAE (%) | MAE / mean t × 100 |
+| Acc (%) | 100 − rMAE |
+
+### Ignore regions
+
+- Plants cut by the left or right image border (box edge within 30 pixels) are not counted as FN, and predictions matched to them or touching the border are not counted as FP.
+- In the images listed in `evaluation/neighbor_row_images.txt`, plants of adjacent, non-sampled rows are visible and not annotated; unmatched predictions there are not counted as FP.
+
+In the paper, rule-based post-processing was applied to the predicted plant boxes before evaluation. That step is not included in `evaluate.py`, which evaluates the box files as given.
 
 ## Acknowledgements and license
 
