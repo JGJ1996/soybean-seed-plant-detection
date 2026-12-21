@@ -10,6 +10,7 @@ import torch
 import torchvision.transforms as T
 from PIL import Image
 
+from box_postprocess import postprocess_boxes
 from models import build_model
 
 
@@ -100,11 +101,11 @@ def write_points_txt(path: Path, pts_xy: np.ndarray):
             f.write(f"{x:.6f} {y:.6f}\n")
 
 
-def write_boxes_txt(path: Path, boxes_xyxy: np.ndarray):
+def write_boxes_txt(path: Path, boxes_xyxy: np.ndarray, scores: np.ndarray):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as f:
-        for (x1, y1, x2, y2) in boxes_xyxy.astype(np.float64):
-            f.write(f"{x1:.6f} {y1:.6f} {x2:.6f} {y2:.6f}\n")
+        for (x1, y1, x2, y2), s in zip(boxes_xyxy.astype(np.float64), scores):
+            f.write(f"{x1:.6f} {y1:.6f} {x2:.6f} {y2:.6f} {s:.6f}\n")
 
 
 def load_model_for_ckpt(args, device, ckpt_path: Path):
@@ -236,16 +237,18 @@ def main(args):
             scores = det_pred.get("scores", torch.zeros((0,), device=device)).detach().cpu().numpy().astype(np.float32)
             keep = scores > float(args.det_thr)
             pred_boxes_resize = boxes[keep] if keep.any() else np.zeros((0, 4), dtype=np.float32)
+            pred_scores = scores[keep]
 
             pred_pts = scale_points_to_orig(pred_pts_resize, W0=W0, H0=H0, S=int(args.resize))
             pred_boxes = scale_boxes_to_orig(pred_boxes_resize, W0=W0, H0=H0, S=int(args.resize))
+            pred_boxes, pred_scores = postprocess_boxes(pred_boxes, pred_scores, W0, H0)
 
 
             img_bgr0 = cv2.cvtColor(np.array(img0), cv2.COLOR_RGB2BGR)
             save_vis_path = vis_dir / img_path.name
             draw_overlay(img_bgr0, pred_pts, pred_boxes, save_vis_path)
 
-            write_boxes_txt(pred_box_dir / f"{base}.txt", pred_boxes)
+            write_boxes_txt(pred_box_dir / f"{base}.txt", pred_boxes, pred_scores)
             write_points_txt(pred_point_dir / f"{base}.txt", pred_pts)
 
         print(f"[done] saved -> {combo_dir}", flush=True)
