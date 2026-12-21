@@ -7,6 +7,7 @@ import torchvision.transforms as T
 from PIL import Image
 import cv2
 
+from box_postprocess import postprocess_boxes
 from models import build_model
 
 
@@ -523,6 +524,7 @@ def main(args):
         pred_boxes_orig, pred_scores = clip_boxes_xyxy_with_scores(
             pred_boxes_orig, pred_scores, W0, H0
         )
+        pred_boxes_orig, pred_scores = postprocess_boxes(pred_boxes_orig, pred_scores, W0, H0)
 
         save_pred_only = vis_dir / f"{base}_pred.jpg"
         save_with_gt = vis_dir / f"{base}_pred_gt.jpg"
