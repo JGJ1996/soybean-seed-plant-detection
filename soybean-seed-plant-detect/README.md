@@ -41,7 +41,7 @@ A CUDA-enabled PyTorch build is recommended (the experiments in the paper used o
 
 ## Dataset
 
-The dataset (651 telephoto UAV images, 5,553 plant bounding boxes, 503,363 seed point annotations) is available on Kaggle:
+The dataset is available on Kaggle:
 
 https://www.kaggle.com/datasets/gyujinjangag/uav-based-soybean-seed-and-ind-plant-detection
 
